@@ -1,0 +1,62 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const window = {};
+const context = vm.createContext({ window, console, Object, Number, Math, Array });
+vm.runInContext(fs.readFileSync('js/systems/combat.js', 'utf8'), context, { filename: 'combat.js' });
+const Combat = window.STARDRIFT.Combat;
+assert.ok(Combat, 'combat module must expose a public API');
+
+const classic = Combat.create();
+classic.reset('classic');
+assert.equal(classic.takeHit(), 'fatal', 'Classic must retain one-hit game-over behavior');
+
+const adventure = Combat.create();
+adventure.reset('adventure');
+assert.equal(adventure.hull, 3, 'Adventure begins with three hull points');
+assert.equal(adventure.takeHit(), 'damaged', 'first hit damages hull');
+assert.equal(adventure.hull, 2);
+assert.equal(adventure.takeHit(), 'ignored', 'short invulnerability prevents repeated collision damage');
+adventure.update(1.2);
+assert.equal(adventure.takeHit(), 'damaged', 'hull can be damaged after grace period');
+assert.equal(adventure.hull, 1);
+adventure.update(1.2);
+adventure.activateShield(8);
+assert.equal(adventure.isShielded(), true);
+assert.equal(adventure.takeHit(), 'shielded', 'shield consumes itself instead of hull');
+assert.equal(adventure.hull, 1);
+assert.equal(adventure.isShielded(), false);
+adventure.update(0.7);
+assert.equal(adventure.takeHit(), 'fatal', 'final hull point ends Adventure run');
+
+adventure.reset('adventure', 1);
+assert.equal(adventure.maxHull, 4, 'armored ship receives one additional Adventure hull');
+assert.equal(adventure.hull, 4);
+assert.equal(adventure.takeHit(), 'damaged');
+assert.equal(adventure.hull, 3);
+adventure.update(1.2);
+assert.equal(adventure.repair(1), 1, 'repair works with the ship hull bonus');
+assert.equal(adventure.hull, 4);
+adventure.reset('adventure');
+assert.equal(adventure.maxHull, 3, 'regular ships retain the default three hull points');
+assert.equal(adventure.repair(2), 0, 'repair at max hull restores nothing');
+assert.equal(adventure.takeHit(), 'damaged');
+adventure.update(1.2);
+assert.equal(adventure.repair(1), 1, 'repair restores one hull point');
+assert.equal(adventure.hull, 3);
+adventure.activateWeapon('triple', 12);
+adventure.activateWeapon('rapid', 10);
+assert.equal(adventure.isTripleShot(), true);
+assert.equal(adventure.isRapidFire(), true);
+adventure.update(5);
+assert.equal(adventure.snapshot().tripleTimer, 7);
+assert.equal(adventure.snapshot().rapidTimer, 5);
+adventure.update(7);
+assert.equal(adventure.isTripleShot(), false);
+assert.equal(adventure.isRapidFire(), false);
+
+console.log('PASS: Classic keeps one-hit collision behavior');
+console.log('PASS: Adventure hull, hit grace period, shield, repair, and armored-ship hull bonus');
+console.log('PASS: triple-shot and rapid-fire timers expire correctly');

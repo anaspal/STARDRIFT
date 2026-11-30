@@ -1,0 +1,34 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const html = fs.readFileSync('index.html', 'utf8');
+const game = fs.readFileSync('game.js', 'utf8');
+const storage = fs.readFileSync('js/core/storage.js', 'utf8');
+const shipyard = fs.readFileSync('js/systems/shipyard.js', 'utf8');
+const ids = Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]);
+assert.equal(ids.length, new Set(ids).size, 'all HTML IDs must be unique');
+for (const id of ['hangarMenu', 'hangarScreen', 'closeHangar', 'shipCatalog', 'shipDetails', 'shipAction', 'enginePalette', 'hangarBalance', 'hangarMessage']) {
+  assert.ok(ids.includes(id), 'missing hangar UI id: ' + id);
+  assert.ok(game.includes("$('" + id + "')"), 'game does not bind hangar UI id: ' + id);
+}
+const scriptsBlock = html.match(/const localScripts = \[([\s\S]*?)\];/);
+assert.ok(scriptsBlock, 'local script list must exist');
+const scripts = Array.from(scriptsBlock[1].matchAll(/'([^']+\.js)'/g), m => m[1]);
+assert.ok(scripts.includes('./js/systems/shipyard.js'), 'shipyard system must load locally');
+for (const src of scripts) assert.ok(fs.existsSync(path.join('.', src)), 'missing local runtime script: ' + src);
+assert.doesNotMatch(html, /<script[^>]+src=["']https?:\/\//i);
+assert.doesNotMatch(html, /<link[^>]+href=["']https?:\/\//i);
+assert.doesNotMatch(game + storage + shipyard, /\bfetch\s*\(|XMLHttpRequest|WebSocket/);
+assert.match(game, /function previewHangarShip\(/);
+assert.match(game, /function installSelectedShip\(/);
+assert.match(game, /currentShipSpec\.stats\.handling/);
+assert.match(game, /currentShipSpec\.stats\.fireRate/);
+assert.match(game, /currentShipSpec\.stats\.weaponPower/);
+assert.match(game, /currentShipSpec\.stats\.hullBonus/);
+assert.match(storage, /const PROFILE_VERSION = 6/);
+assert.match(shipyard, /comet|guardian|phantom|titan/);
+console.log('PASS: all hangar UI elements are present, unique, and bound');
+console.log('PASS: shipyard module loads from local file and every runtime dependency exists');
+console.log('PASS: ship styles, stats, purchasing, and engine colors are wired into gameplay');
+console.log('PASS: no external runtime network dependencies were introduced');

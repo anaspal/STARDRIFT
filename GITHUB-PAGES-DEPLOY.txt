@@ -1,0 +1,5 @@
+1) ارفع محتويات الحزمة إلى جذر المستودع (index.html بجانب game.js وjs وvendor وicons).
+2) Settings → Pages → Deploy from a branch → main → /(root).
+3) افتح الموقع عبر HTTPS أول مرة مع الإنترنت حتى ينتهي Service Worker من تخزين ملفات التطبيق.
+4) ثبّت من زر تثبيت STARDRIFT عند ظهوره، أو من قائمة المتصفح.
+5) بعد أول تحميل ناجح، اختبر فتح اللعبة دون اتصال.
